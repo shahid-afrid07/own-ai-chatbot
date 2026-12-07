@@ -2,6 +2,8 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 
+from fastapi import HTTPException
+
 from ..database import connect_db, serialize_message, utc_now
 from .ollama_service import get_model_service
 from .retrieval_service import retrieve_relevant_chunks
@@ -108,7 +110,7 @@ async def stream_assistant_reply(chat_id: str, model: str, content: str) -> Asyn
             yield _sse("token", {"token": token})
         reply = "".join(answer).strip()
         if not reply:
-            yield _sse("error", {"detail": "The local model returned an empty reply. Try again."})
+            yield _sse("error", {"detail": "The model returned an empty reply. Try again."})
             return
         with connect_db() as db:
             db.execute(
@@ -117,5 +119,7 @@ async def stream_assistant_reply(chat_id: str, model: str, content: str) -> Asyn
                 (str(uuid.uuid4()), chat_id, reply, utc_now(), json.dumps(sources, ensure_ascii=False)),
             )
         yield _sse("done", {})
-    except Exception as exc:
-        yield _sse("error", {"detail": f"Ollama couldn't finish the reply: {exc}"})
+    except HTTPException as exc:
+        yield _sse("error", {"detail": str(exc.detail)})
+    except Exception:
+        yield _sse("error", {"detail": "The model couldn't finish the reply. Check its connection and try again."})

@@ -195,6 +195,15 @@ class GeminiService:
                                     yield token
         except HTTPException:
             raise
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status == 429:
+                detail = "Gemini's free-tier limit was reached. Check Google AI Studio usage or try again after the quota resets."
+                raise HTTPException(status_code=429, detail=detail) from exc
+            if status in {401, 403}:
+                detail = "Gemini rejected the API request. Check the API key, model access, and Generative Language API settings."
+                raise HTTPException(status_code=502, detail=detail) from exc
+            raise HTTPException(status_code=502, detail=f"Gemini returned HTTP {status}. Check Google AI Studio usage and try again.") from exc
         except (httpx.HTTPError, ValueError) as exc:
             raise HTTPException(status_code=502, detail="Gemini couldn't finish the reply. Check model access and free-tier limits.") from exc
 
