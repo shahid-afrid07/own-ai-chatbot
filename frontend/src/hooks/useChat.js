@@ -87,13 +87,24 @@ export default function useChat() {
 
       const controller = new AbortController();
       abortRef.current = controller;
-      await streamMessage(chatId, content, model, controller.signal, (token) => {
-        setMessages((current) => current.map((message) =>
-          message.id === assistantId
-            ? { ...message, content: message.content + token }
-            : message,
-        ));
-      });
+      await streamMessage(
+        chatId,
+        content,
+        model,
+        controller.signal,
+        (token) => {
+          setMessages((current) => current.map((message) =>
+            message.id === assistantId
+              ? { ...message, content: message.content + token }
+              : message,
+          ));
+        },
+        (sources) => {
+          setMessages((current) => current.map((message) =>
+            message.id === assistantId ? { ...message, sources } : message,
+          ));
+        },
+      );
     } catch (cause) {
       if (cause.name !== "AbortError") setError(cause.message || "The reply couldn't be generated.");
     } finally {

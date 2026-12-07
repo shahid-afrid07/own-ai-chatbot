@@ -1,26 +1,32 @@
+import { useState } from "react";
 import formatDate from "../utils/formatDate.js";
 
-function SparkIcon() {
-  return <span className="brand-mark" aria-hidden="true"><span>✳</span></span>;
-}
+export default function Sidebar({ chats, activeId, onNewChat, onOpenChat, onDeleteChat, disabled, mobileOpen, onCloseMobile }) {
+  const [query, setQuery] = useState("");
+  const filteredChats = chats.filter((chat) => (chat.title || "New conversation").toLowerCase().includes(query.trim().toLowerCase()));
+  const createChat = () => {
+    setQuery("");
+    onNewChat();
+  };
 
-export default function Sidebar({ chats, activeId, onNewChat, onOpenChat, onDeleteChat, disabled }) {
   return (
-    <aside className="sidebar">
+    <aside id="conversation-sidebar" className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}>
       <div className="brand-lockup">
-        <SparkIcon />
-        <div><strong>PrivateMind</strong><span>YOUR LOCAL AI SPACE</span></div>
+        <img className="brand-logo" src="/rune-ai-logo.png" alt="" />
+        <div className="brand-name"><strong>Rune AI</strong><span>Local workspace</span></div>
+        <button className="mobile-sidebar-close" onClick={onCloseMobile} aria-label="Close conversations" type="button">×</button>
       </div>
 
-      <button className="new-chat-button" onClick={onNewChat} disabled={disabled} type="button">
-        <span className="plus-icon">＋</span> New conversation
+      <button className="new-chat-button" onClick={createChat} disabled={disabled} type="button" aria-label="New chat">
+        <span className="plus-icon" aria-hidden="true">＋</span><span>New chat</span>
       </button>
 
-      <div className="sidebar-section-title"><span>YOUR HISTORY</span><span className="history-count">{chats.length}</span></div>
+      <label className="chat-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search chats" aria-label="Search conversations" /></label>
+      <div className="sidebar-section-title"><span>Your chats</span><span className="history-count">{filteredChats.length}</span></div>
       <nav className="chat-history" aria-label="Conversation history">
-        {chats.length === 0 ? (
-          <p className="history-empty">Your conversations will appear here.</p>
-        ) : chats.map((chat) => (
+        {filteredChats.length === 0 ? (
+          <p className="history-empty">{query ? "No matching conversations." : "Your conversations will appear here."}</p>
+        ) : filteredChats.map((chat) => (
           <div className={`history-row ${chat.id === activeId ? "active" : ""}`} key={chat.id}>
             <button className="history-open" onClick={() => onOpenChat(chat.id)} disabled={disabled} title={chat.title} type="button">
               <span className="history-icon" aria-hidden="true">◷</span>
@@ -32,7 +38,7 @@ export default function Sidebar({ chats, activeId, onNewChat, onOpenChat, onDele
       </nav>
 
       <div className="sidebar-bottom">
-        <div className="privacy-card"><span className="privacy-icon">⌑</span><div><strong>Your data stays yours</strong><span>Processed by your local model</span></div></div>
+        <div className="privacy-card"><span className="privacy-icon">⌑</span><div><strong>Private by design</strong><span>Processed by your local model</span></div></div>
         <div className="sidebar-foot"><span className="foot-dot" /> LOCAL WORKSPACE <span className="foot-version">v0.1</span></div>
       </div>
     </aside>

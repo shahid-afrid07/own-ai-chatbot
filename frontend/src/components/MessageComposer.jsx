@@ -1,7 +1,8 @@
 import { useRef } from "react";
 
-export default function MessageComposer({ value, onChange, onSend, onStop, sending, modelAvailable }) {
-  const inputRef = useRef(null);
+export default function MessageComposer({ value, onChange, onSend, onStop, sending, modelAvailable, inputRef: providedInputRef }) {
+  const localInputRef = useRef(null);
+  const inputRef = providedInputRef || localInputRef;
   const submit = () => {
     if (sending) return;
     onSend();
@@ -27,10 +28,10 @@ export default function MessageComposer({ value, onChange, onSend, onStop, sendi
               submit();
             }
           }}
-          placeholder={modelAvailable ? "Ask anything about your work…" : "Connect your local model to start chatting"}
+          placeholder={modelAvailable ? "Message Rune AI" : "Connect your local model to start chatting"}
           rows={1}
           disabled={!modelAvailable}
-          aria-label="Message PrivateMind"
+          aria-label="Message Rune AI"
         />
         {sending ? (
           <button className="send-button stop-button" onClick={onStop} aria-label="Stop generating" title="Stop generating" type="button">■</button>
@@ -38,7 +39,7 @@ export default function MessageComposer({ value, onChange, onSend, onStop, sendi
           <button className="send-button" onClick={submit} disabled={!value.trim() || !modelAvailable} aria-label="Send message" title="Send message" type="button">↑</button>
         )}
       </div>
-      <div className="composer-footer"><span>↵ Send <span className="shortcut-separator">·</span> ⇧↵ New line</span><span>AI can make mistakes. Verify important details.</span></div>
+      <div className="composer-footer"><span>↵ Send <span className="shortcut-separator">·</span> ⇧↵ New line</span><span>Rune AI can make mistakes. Verify important details.</span></div>
     </div>
   );
 }

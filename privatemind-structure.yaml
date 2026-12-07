@@ -1,5 +1,5 @@
 project:
-  name: PrivateMind
+  name: Rune AI
   description: Local-first AI chat app with conversation history and document Q&A.
   architecture:
     frontend: React with Vite

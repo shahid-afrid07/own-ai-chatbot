@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import MessageComposer from "./MessageComposer.jsx";
 import MessageList from "./MessageList.jsx";
 
@@ -10,40 +10,49 @@ const prompts = [
 
 export default function ChatView({ messages, sending, error, modelAvailable, onSend, onStop, chatTitle }) {
   const [draft, setDraft] = useState("");
+  const composerInput = useRef(null);
+  const isEmpty = messages.length === 0;
   const send = () => {
     if (!draft.trim()) return;
     onSend(draft);
     setDraft("");
   };
+  const composer = <MessageComposer inputRef={composerInput} value={draft} onChange={setDraft} onSend={send} onStop={onStop} sending={sending} modelAvailable={modelAvailable} />;
+  const choosePrompt = (prompt) => {
+    setDraft(prompt);
+    requestAnimationFrame(() => composerInput.current?.focus());
+  };
 
   return (
     <section className="chat-view" aria-label="Chat">
       <div className="chat-scroll-area">
-        {messages.length === 0 ? (
+        {isEmpty ? (
           <div className="welcome-state">
-            <div className="welcome-spark" aria-hidden="true">✳</div>
-            <div className="welcome-kicker">A CLEARER WAY TO THINK</div>
-            <h1>Your thoughts,<br /><em>with a little help.</em></h1>
-            <p className="welcome-description">Ask questions, explore ideas, and work through what matters.<br />Your local AI is ready when you are.</p>
+            <div className="welcome-kicker"><span className="kicker-dot" /> RUNE AI · YOUR LOCAL ASSISTANT</div>
+            <h1>What can I help with?</h1>
+            <p className="welcome-description">Ask a question, explore an idea, or get help with your work.</p>
+            {composer}
+            {!modelAvailable && <div className="connect-note"><span>●</span> Your local model is offline. Start the API and Ollama, then retry the connection.</div>}
+            <div className="prompt-heading"><span>TRY ONE OF THESE</span></div>
             <div className="prompt-grid">
-              {prompts.map((item) => (
-                <button className="prompt-card" key={item.title} onClick={() => setDraft(item.prompt)} type="button">
-                  <span className="prompt-mark">{item.mark}</span><strong>{item.title}</strong><span className="prompt-arrow">↗</span>
+              {prompts.map((item, index) => (
+                <button className={`prompt-card prompt-card-${index + 1}`} key={item.title} onClick={() => choosePrompt(item.prompt)} type="button" aria-label={`Use prompt: ${item.title}`}>
+                  <span className="prompt-mark">{item.mark}</span><span className="prompt-arrow">↗</span>
+                  <strong>{item.title}</strong>
                   <small>{item.prompt}</small>
                 </button>
               ))}
             </div>
-            {!modelAvailable && <div className="connect-note"><span>●</span> Start the FastAPI backend and Ollama to begin a real conversation.</div>}
+
           </div>
         ) : (
           <div className="conversation-content">
-            <div className="conversation-heading"><span>CONVERSATION</span><h2>{chatTitle || "Untitled conversation"}</h2></div>
             <MessageList messages={messages} sending={sending} />
           </div>
         )}
       </div>
-      {error && <div className="error-banner" role="alert"><span>!</span>{error}</div>}
-      <MessageComposer value={draft} onChange={setDraft} onSend={send} onStop={onStop} sending={sending} modelAvailable={modelAvailable} />
+      {error && !isEmpty && <div className="error-banner" role="alert"><span>!</span>{error}</div>}
+      {!isEmpty && composer}
     </section>
   );
 }

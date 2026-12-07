@@ -7,7 +7,7 @@ export default function MessageBubble({ message }) {
     <article className={`message-row ${isAssistant ? "assistant-message" : "user-message"}`}>
       {isAssistant && <div className="assistant-avatar" aria-hidden="true">✳</div>}
       <div className="message-content-wrap">
-        {isAssistant && <div className="message-author">PRIVATE MIND <span>·</span> LOCAL MODEL</div>}
+        {isAssistant && <div className="message-author">Rune AI</div>}
         <div className={`message-bubble ${isAssistant ? "assistant-bubble" : "user-bubble"}`}>
           {message.content ? <ReactMarkdown>{message.content}</ReactMarkdown> : <span className="typing-indicator"><i /><i /><i /></span>}
         </div>

@@ -1,5 +1,7 @@
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+
 async function request(path, options = {}) {
-  const response = await fetch(path, options);
+  const response = await fetch(`${API_BASE_URL}${path}`, options);
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
     try {
@@ -37,7 +39,7 @@ export async function deleteChat(chatId) {
   await request(`/api/chats/${chatId}`, { method: "DELETE" });
 }
 
-export async function streamMessage(chatId, content, model, signal, onToken) {
+export async function streamMessage(chatId, content, model, signal, onToken, onSources) {
   const response = await request(`/api/chats/${chatId}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -46,17 +48,45 @@ export async function streamMessage(chatId, content, model, signal, onToken) {
   });
 
   if (!response.body) throw new Error("Streaming is not available in this browser.");
+  if (!response.headers.get("content-type")?.includes("text/event-stream")) {
+    throw new Error("The chat server returned an unexpected response. Restart the backend and try again.");
+  }
+
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
+  let pending = "";
+
+  const dispatch = (block) => {
+    let event = "message";
+    const data = [];
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) event = line.slice(6).trim();
+      if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+    }
+    if (!data.length) return;
+    let payload;
+    try {
+      payload = JSON.parse(data.join("\n"));
+    } catch {
+      throw new Error("The chat server sent an unreadable response.");
+    }
+    if (event === "token") onToken(payload.token || "");
+    if (event === "sources") onSources?.(Array.isArray(payload) ? payload : []);
+    if (event === "error") throw new Error(payload.detail || "The local model couldn't finish the reply.");
+  };
+
   try {
     while (true) {
       const { value, done } = await reader.read();
+      pending += decoder.decode(value || new Uint8Array(), { stream: !done }).replace(/\r\n/g, "\n");
+      let boundary;
+      while ((boundary = pending.indexOf("\n\n")) !== -1) {
+        dispatch(pending.slice(0, boundary));
+        pending = pending.slice(boundary + 2);
+      }
       if (done) break;
-      const token = decoder.decode(value, { stream: true });
-      if (token) onToken(token);
     }
-    const finalText = decoder.decode();
-    if (finalText) onToken(finalText);
+    if (pending.trim()) dispatch(pending);
   } finally {
     reader.releaseLock();
   }
