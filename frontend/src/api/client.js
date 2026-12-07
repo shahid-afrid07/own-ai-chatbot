@@ -1,7 +1,7 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE_URL}${path}`, options);
+  const response = await fetch(`${API_BASE_URL}${path}`, { credentials: "include", ...options });
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
     try {
@@ -13,6 +13,20 @@ async function request(path, options = {}) {
     throw new Error(message);
   }
   return response;
+}
+
+export async function getSession() {
+  const response = await request("/api/auth/session");
+  return response.json();
+}
+
+export async function login(password) {
+  const response = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  return response.json();
 }
 
 export async function getModels() {

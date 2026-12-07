@@ -3,7 +3,7 @@ from fastapi.responses import StreamingResponse
 
 from ..schemas.chat import ChatCreated, ChatSummary, MessageCreate, MessageResponse
 from ..services import chat_service
-from ..services.ollama_service import ollama
+from ..services.ollama_service import get_model_service
 
 router = APIRouter(prefix="/api/chats", tags=["chats"])
 
@@ -39,7 +39,7 @@ async def send_message(chat_id: str, payload: MessageCreate) -> StreamingRespons
     content = payload.content.strip()
     if not content:
         raise HTTPException(status_code=422, detail="Write a message before sending.")
-    await ollama.require_model(payload.model)
+    await get_model_service().require_model(payload.model)
     chat_service.save_user_message(chat_id, content)
     return StreamingResponse(
         chat_service.stream_assistant_reply(chat_id, payload.model, content),

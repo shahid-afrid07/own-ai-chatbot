@@ -184,6 +184,21 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
 
 button:active:not(:disabled) { filter: brightness(.96); }
 
+.auth-screen { min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #f8f8f6; }
+.auth-card { width: min(100%, 390px); display: flex; flex-direction: column; align-items: stretch; padding: 34px; border: 1px solid #e8e8e5; border-radius: 22px; background: #fff; box-shadow: 0 16px 48px rgba(30, 30, 25, .07); }
+.auth-card > img { width: 74px; height: 74px; align-self: center; margin-bottom: 18px; border-radius: 19px; }
+.auth-kicker { color: #697565; font: 600 10px var(--mono); letter-spacing: .12em; text-align: center; }
+.auth-card h1 { margin: 10px 0 5px; color: #292927; font-size: 25px; font-weight: 600; letter-spacing: -.04em; text-align: center; }
+.auth-card p { margin: 0 0 24px; color: #696963; font-size: 13px; line-height: 1.5; text-align: center; }
+.auth-card label { margin-bottom: 7px; color: #454540; font-size: 12px; font-weight: 600; }
+.auth-card input { min-height: 46px; padding: 10px 12px; border: 1px solid #deded9; border-radius: 10px; outline: none; color: #292927; background: #fff; font: inherit; }
+.auth-card input:focus { border-color: #899783; box-shadow: 0 0 0 3px #eef1ec; }
+.auth-card > button { min-height: 46px; margin-top: 14px; border: 0; border-radius: 11px; color: #fff; background: #292927; font-size: 13px; font-weight: 600; }
+.auth-card > button:hover:not(:disabled) { background: #42443f; }
+.auth-card > button:disabled { opacity: .55; }
+.auth-card > small { margin-top: 16px; color: #777770; font-size: 10px; text-align: center; }
+.auth-error { margin-top: 9px; color: #9a5947; font-size: 11px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

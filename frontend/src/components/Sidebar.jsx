@@ -1,7 +1,7 @@
 import { useState } from "react";
 import formatDate from "../utils/formatDate.js";
 
-export default function Sidebar({ chats, activeId, onNewChat, onOpenChat, onDeleteChat, disabled, mobileOpen, onCloseMobile }) {
+export default function Sidebar({ chats, activeId, onNewChat, onOpenChat, onDeleteChat, disabled, mobileOpen, onCloseMobile, provider }) {
   const [query, setQuery] = useState("");
   const filteredChats = chats.filter((chat) => (chat.title || "New conversation").toLowerCase().includes(query.trim().toLowerCase()));
   const createChat = () => {
@@ -13,7 +13,7 @@ export default function Sidebar({ chats, activeId, onNewChat, onOpenChat, onDele
     <aside id="conversation-sidebar" className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}>
       <div className="brand-lockup">
         <img className="brand-logo" src="/rune-ai-logo.png" alt="" />
-        <div className="brand-name"><strong>Rune AI</strong><span>Local workspace</span></div>
+        <div className="brand-name"><strong>Rune AI</strong><span>{provider === "huggingface" ? "Private workspace" : "Local workspace"}</span></div>
         <button className="mobile-sidebar-close" onClick={onCloseMobile} aria-label="Close conversations" type="button">×</button>
       </div>
 
@@ -38,8 +38,8 @@ export default function Sidebar({ chats, activeId, onNewChat, onOpenChat, onDele
       </nav>
 
       <div className="sidebar-bottom">
-        <div className="privacy-card"><span className="privacy-icon">⌑</span><div><strong>Private by design</strong><span>Processed by your local model</span></div></div>
-        <div className="sidebar-foot"><span className="foot-dot" /> LOCAL WORKSPACE <span className="foot-version">v0.1</span></div>
+        <div className="privacy-card"><span className="privacy-icon">⌑</span><div><strong>Password protected</strong><span>{provider === "huggingface" ? "Model runs in the cloud" : "Processed by your local model"}</span></div></div>
+        <div className="sidebar-foot"><span className="foot-dot" /> {provider === "huggingface" ? "HOSTED WORKSPACE" : "LOCAL WORKSPACE"} <span className="foot-version">v0.1</span></div>
       </div>
     </aside>
   );

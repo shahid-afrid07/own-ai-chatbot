@@ -1,10 +1,10 @@
 export default function ConnectionStatus({ connected, loading, error, onRetry }) {
-  const label = loading ? "Checking local model" : connected ? "Model connected" : "Model offline";
+  const label = loading ? "Checking model" : connected ? "Model connected" : "Model offline";
   return (
     <button
       className={`connection-status ${connected ? "is-connected" : "is-offline"}`}
       onClick={onRetry}
-      title={error || "Click to check the local model again"}
+      title={error || "Click to check the model connection again"}
       aria-label={`${label}. Click to retry connection.`}
       type="button"
     >

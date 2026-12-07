@@ -16,6 +16,13 @@ def _path_from_env(name: str, default: str) -> Path:
 
 @dataclass(frozen=True)
 class Settings:
+    model_provider: str = os.getenv("MODEL_PROVIDER", "ollama").strip().lower()
+    hf_endpoint_url: str = os.getenv("HF_ENDPOINT_URL", "").rstrip("/")
+    hf_model_id: str = os.getenv("HF_MODEL_ID", "Qwen/Qwen2.5-3B-Instruct").strip()
+    hf_token: str = os.getenv("HF_TOKEN", "").strip()
+    app_password: str = os.getenv("APP_PASSWORD", "")
+    session_secret: str = os.getenv("SESSION_SECRET", "")
+    secure_cookies: bool = os.getenv("SECURE_COOKIES", "false").lower() in {"1", "true", "yes"}
     ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     default_model: str = os.getenv("OLLAMA_DEFAULT_MODEL", "").strip()
     embedding_model: str = os.getenv("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text").strip()

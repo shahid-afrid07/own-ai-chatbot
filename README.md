@@ -1,6 +1,6 @@
 # Rune AI
 
-Rune AI is a local-first AI chat app. It uses React and Vite, a FastAPI backend, SQLite for local conversation and document storage, and Ollama for local model responses.
+Rune AI is a private AI chat app. It uses React and Vite, a FastAPI backend, SQLite for conversation and document storage, and supports local Ollama or a hosted Hugging Face Inference Endpoint.
 
 ## Requirements
 
@@ -46,11 +46,31 @@ npm run dev
 
 Open the Vite URL printed by the command. Its `/api` proxy sends requests to the FastAPI server on `127.0.0.1:8000`.
 
+## Hosted model mode
+
+The deployed app can use a private Hugging Face Inference Endpoint serving `Qwen/Qwen2.5-3B-Instruct` through the vLLM OpenAI-compatible API. Create an authenticated endpoint in Hugging Face, use a T4 GPU recipe, and enable scale-to-zero with your preferred idle timeout. Configure these backend-only Railway variables:
+
+```text
+MODEL_PROVIDER=huggingface
+HF_ENDPOINT_URL=https://<your-endpoint-url>
+HF_MODEL_ID=Qwen/Qwen2.5-3B-Instruct
+HF_TOKEN=<read token for the private endpoint>
+APP_PASSWORD=<strong workspace password>
+SESSION_SECRET=<random signing secret>
+SECURE_COOKIES=true
+DATABASE_PATH=/data/rune-ai.db
+UPLOAD_DIR=/data/uploads
+```
+
+Never put `HF_TOKEN`, the workspace password, or session secret in frontend variables or GitHub. Hugging Face charges for active endpoint compute; scale-to-zero avoids idle compute charges but cold starts add response delay. Uploaded documents and chats are stored on the app's persistent volume. Hosted prompts are processed by the configured model provider.
+
+For local Ollama mode, use the development setup below. When the endpoint does not provide an embedding model, document search uses keyword matching.
+
 ## Production connection
 
 When the frontend and API are hosted separately, set `VITE_API_BASE_URL` in the frontend build environment to the API origin (for example, `https://api.example.com`). Set `CORS_ORIGINS` on the backend to the exact public frontend origin. Leave `VITE_API_BASE_URL` blank for local development so Vite continues to use its `/api` proxy.
 
-Rune AI calls Ollama from the FastAPI backend. A public deployment therefore needs an Ollama service reachable by the backend, plus persistent storage for the SQLite database and uploaded documents. The API currently has no user authentication; do not expose it publicly until access control is added. Keep `DATABASE_PATH`, `UPLOAD_DIR`, and `OLLAMA_BASE_URL` in the backend environment, and never commit `.env`, local databases, or uploaded documents.
+For public deployment, set `APP_PASSWORD` and `SESSION_SECRET` to enable the password gate before sharing the app. Keep model credentials server-side. The included Dockerfile serves the built frontend and API from one origin, and expects Railway persistent storage at `/data` for the database and uploaded documents.
 
 ## Supported documents
 

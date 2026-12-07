@@ -3,7 +3,7 @@ import uuid
 from collections.abc import AsyncIterator
 
 from ..database import connect_db, serialize_message, utc_now
-from .ollama_service import ollama
+from .ollama_service import get_model_service
 from .retrieval_service import retrieve_relevant_chunks
 
 
@@ -72,9 +72,8 @@ def _source_payload(chunk: dict) -> dict:
 
 def _system_message(sources: list[dict]) -> str:
     base = (
-        "You are Rune AI, a helpful local AI assistant. Be clear and thoughtful, use simple language, "
-        "and say when you are uncertain. The user values privacy; do not claim that information was sent "
-        "to a cloud service."
+        "You are Rune AI, a helpful AI assistant. Be clear and thoughtful, use simple language, and say when you are uncertain. "
+        "Do not claim that information was processed locally unless it actually was."
     )
     if not sources:
         return base
@@ -104,7 +103,7 @@ async def stream_assistant_reply(chat_id: str, model: str, content: str) -> Asyn
     yield _sse("sources", sources)
     answer: list[str] = []
     try:
-        async for token in ollama.stream_chat(model, messages):
+        async for token in get_model_service().stream_chat(model, messages):
             answer.append(token)
             yield _sse("token", {"token": token})
         reply = "".join(answer).strip()

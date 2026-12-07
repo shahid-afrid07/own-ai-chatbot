@@ -61,3 +61,72 @@ class OllamaService:
 
 
 ollama = OllamaService()
+
+
+class HuggingFaceEndpointService:
+    """OpenAI-compatible Hugging Face Inference Endpoint client (vLLM engine)."""
+
+    def __init__(self) -> None:
+        self.timeout = httpx.Timeout(connect=8, read=180, write=20, pool=5)
+
+    def _headers(self) -> dict[str, str]:
+        if not settings.hf_endpoint_url or not settings.hf_token:
+            raise HTTPException(
+                status_code=503,
+                detail="The hosted model is not configured. Add HF_ENDPOINT_URL and HF_TOKEN to the backend environment.",
+            )
+        return {"Authorization": f"Bearer {settings.hf_token}"}
+
+    async def list_models(self) -> list[str]:
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.get(f"{settings.hf_endpoint_url}/v1/models", headers=self._headers())
+                response.raise_for_status()
+            names = [item.get("id") for item in response.json().get("data", [])]
+            return [name for name in names if name] or [settings.hf_model_id]
+        except HTTPException:
+            raise
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(status_code=503, detail="Can't reach the hosted Hugging Face model endpoint.") from exc
+
+    async def require_model(self, model: str) -> None:
+        if model != settings.hf_model_id and model not in await self.list_models():
+            raise HTTPException(status_code=400, detail=f"Model '{model}' is not available on this endpoint.")
+
+    async def embed(self, inputs: Sequence[str]) -> list[list[float]]:
+        # This Rune endpoint serves chat only. Documents use keyword retrieval unless embeddings are configured separately.
+        return []
+
+    async def stream_chat(self, model: str, messages: list[dict[str, str]]) -> AsyncIterator[str]:
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                async with client.stream(
+                    "POST",
+                    f"{settings.hf_endpoint_url}/v1/chat/completions",
+                    headers={**self._headers(), "Content-Type": "application/json"},
+                    json={"model": model, "messages": messages, "stream": True},
+                ) as response:
+                    response.raise_for_status()
+                    async for line in response.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        payload = line[5:].strip()
+                        if payload == "[DONE]":
+                            break
+                        item = json.loads(payload)
+                        token = (item.get("choices") or [{}])[0].get("delta", {}).get("content") or ""
+                        if token:
+                            yield token
+        except HTTPException:
+            raise
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="The hosted model endpoint could not finish the reply.") from exc
+
+
+hosted_model = HuggingFaceEndpointService()
+
+
+def get_model_service():
+    if settings.model_provider == "huggingface":
+        return hosted_model
+    return ollama
