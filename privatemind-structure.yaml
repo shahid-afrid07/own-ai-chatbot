@@ -1,17 +1,20 @@
 project:
   name: Rune AI
-  description: Local-first AI chat app with conversation history and document Q&A.
+  description: Private AI chat app with conversation history and document Q&A.
   architecture:
     frontend: React with Vite
     backend: FastAPI with Python
-    model_runtime: Ollama running on the user's computer
+    model_runtime: Ollama locally or an authenticated Hugging Face Inference Endpoint
     database: SQLite
-    network_mode: Local development uses a Vite proxy to the FastAPI server.
+    network_mode: Local development uses a Vite proxy; production serves the frontend and API from one FastAPI origin.
 
 structure:
   - path: README.md
     type: file
     purpose: Setup, run, and demo instructions.
+  - path: Dockerfile
+    type: file
+    purpose: Build and serve the frontend and API together for production.
   - path: .gitignore
     type: file
     purpose: Ignore dependencies, environment files, local database, and uploaded documents.
@@ -63,10 +66,10 @@ structure:
                 purpose: Message input, send, and stop controls.
               - path: ModelSelector.jsx
                 type: file
-                purpose: Select an installed Ollama model.
+                purpose: Select an available model from the configured provider.
               - path: ConnectionStatus.jsx
                 type: file
-                purpose: Show backend and Ollama connection status.
+                purpose: Show backend and model endpoint connection status.
               - path: DocumentPanel.jsx
                 type: file
                 purpose: Upload and list reference documents.
@@ -81,7 +84,7 @@ structure:
                 purpose: Manage active chat, messages, streaming, and errors.
               - path: useModels.js
                 type: file
-                purpose: Load available local models.
+                purpose: Load available models from the configured provider.
           - path: styles/index.css
             type: file
             purpose: Global layout, colors, and responsive styling.
@@ -90,7 +93,7 @@ structure:
             purpose: Format dates shown in chat history.
   - path: backend/
     type: directory
-    purpose: API, local model calls, persistence, and document processing.
+    purpose: API, local or hosted model calls, session access control, persistence, and document processing.
     children:
       - path: requirements.txt
         type: file
@@ -107,6 +110,9 @@ structure:
           - path: config.py
             type: file
             purpose: Read model, database, and file-storage settings.
+          - path: security.py
+            type: file
+            purpose: Sign and validate password-protected app sessions.
           - path: database.py
             type: file
             purpose: Create SQLite connections and initialize tables.
@@ -131,9 +137,12 @@ structure:
               - path: health.py
                 type: file
                 purpose: Backend health endpoint.
+              - path: auth.py
+                type: file
+                purpose: Check workspace session, sign in, and sign out.
               - path: models.py
                 type: file
-                purpose: List local Ollama models and report connection errors.
+                purpose: List configured local or hosted models and report connection errors.
               - path: chats.py
                 type: file
                 purpose: Create, list, load, delete, and message conversations.
@@ -148,7 +157,7 @@ structure:
                 purpose: Mark the services package.
               - path: ollama_service.py
                 type: file
-                purpose: Send chat and embedding requests to Ollama.
+                purpose: Send chat and embedding requests to Ollama or stream chat from Hugging Face vLLM.
               - path: chat_service.py
                 type: file
                 purpose: Build chat history, call the model, and persist replies.
@@ -176,11 +185,20 @@ structure:
 
 api:
   - method: GET
+    path: /api/auth/session
+    purpose: Check whether a workspace password is required and whether the current session is authenticated.
+  - method: POST
+    path: /api/auth/login
+    purpose: Verify the workspace password and issue an HTTP-only session cookie.
+  - method: POST
+    path: /api/auth/logout
+    purpose: Clear the current session cookie.
+  - method: GET
     path: /api/health
     purpose: Check whether the backend is running.
   - method: GET
     path: /api/models
-    purpose: List installed Ollama models and the default model.
+    purpose: List models available from the configured provider and the default model.
   - method: GET
     path: /api/chats
     purpose: List saved conversations.
@@ -217,6 +235,7 @@ database_tables:
     fields: [id, document_id, chunk_index, text, page_or_section, embedding]
 
 runtime_data:
-  database: data/privatemind.db
-  uploads: data/uploads/
+  database: /data/rune-ai.db in production; data/privatemind.db locally
+  uploads: /data/uploads/ in production; data/uploads/ locally
+  secrets: Keep HF_TOKEN, APP_PASSWORD, and SESSION_SECRET in the deployment provider, never in Git.
   git_policy: Do not commit database files or uploaded user documents.
