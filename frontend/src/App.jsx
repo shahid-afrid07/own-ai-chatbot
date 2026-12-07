@@ -53,6 +53,7 @@ function SignIn({ onSuccess }) {
 }
 
 function RuneWorkspace({ provider }) {
+  const hosted = provider !== "ollama";
   const chat = useChat();
   const models = useModels();
   const [documentsOpen, setDocumentsOpen] = useState(false);
@@ -74,7 +75,7 @@ function RuneWorkspace({ provider }) {
       <Sidebar chats={chat.chats} activeId={chat.activeId} onNewChat={() => { chat.newChat(); setMobileSidebarOpen(false); }} onOpenChat={(id) => { chat.openChat(id); setMobileSidebarOpen(false); }} onDeleteChat={chat.deleteChat} disabled={chat.sending} mobileOpen={mobileSidebarOpen} onCloseMobile={() => setMobileSidebarOpen(false)} provider={provider} />
       <main className="main-area">
         <header className="topbar">
-          <div className="topbar-title"><button className="mobile-menu-button" onClick={() => setMobileSidebarOpen(true)} aria-label="Open conversations" aria-controls="conversation-sidebar" aria-expanded={mobileSidebarOpen} type="button"><span aria-hidden="true">☰</span></button><strong>{activeChat?.title || "Rune AI"}</strong><span>{provider === "huggingface" ? "Hosted AI" : "Local AI"}</span></div>
+          <div className="topbar-title"><button className="mobile-menu-button" onClick={() => setMobileSidebarOpen(true)} aria-label="Open conversations" aria-controls="conversation-sidebar" aria-expanded={mobileSidebarOpen} type="button"><span aria-hidden="true">☰</span></button><strong>{activeChat?.title || "Rune AI"}</strong><span>{hosted ? "Hosted AI" : "Local AI"}</span></div>
           <div className="topbar-controls">
             <ConnectionStatus connected={models.connected} loading={models.loading} error={models.error} onRetry={() => { models.refresh(); chat.refreshChats(); }} />
             <div className="topbar-divider" />
@@ -86,7 +87,7 @@ function RuneWorkspace({ provider }) {
           <ChatView messages={chat.messages} sending={chat.sending} error={chat.error} modelAvailable={modelAvailable} onSend={(text) => chat.send(text, models.model)} onStop={chat.stop} chatTitle={activeChat?.title} provider={provider} />
           {documentsOpen && <DocumentPanel onClose={() => setDocumentsOpen(false)} />}
         </div>
-        <footer className="app-footer"><span>{provider === "huggingface" ? "Your workspace is password protected." : "Your conversations stay on this device."}</span><span>{provider === "huggingface" ? "HOSTED MODEL · PRIVATE ACCESS" : "LOCAL BY DEFAULT"} <i /></span></footer>
+        <footer className="app-footer"><span>{hosted ? "Your workspace is password protected." : "Your conversations stay on this device."}</span><span>{hosted ? "HOSTED MODEL · PRIVATE ACCESS" : "LOCAL BY DEFAULT"} <i /></span></footer>
       </main>
     </div>
   );

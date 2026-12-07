@@ -28,7 +28,7 @@ export default function ChatView({ messages, sending, error, modelAvailable, onS
       <div className="chat-scroll-area">
         {isEmpty ? (
           <div className="welcome-state">
-            <div className="welcome-kicker"><span className="kicker-dot" /> RUNE AI · {provider === "huggingface" ? "YOUR PRIVATE ASSISTANT" : "YOUR LOCAL ASSISTANT"}</div>
+            <div className="welcome-kicker"><span className="kicker-dot" /> RUNE AI · {provider === "ollama" ? "YOUR LOCAL ASSISTANT" : "YOUR HOSTED ASSISTANT"}</div>
             <h1>What can I help with?</h1>
             <p className="welcome-description">Ask a question, explore an idea, or get help with your work.</p>
             {composer}

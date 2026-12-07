@@ -4,7 +4,7 @@ project:
   architecture:
     frontend: React with Vite
     backend: FastAPI with Python
-    model_runtime: Ollama locally or an authenticated Hugging Face Inference Endpoint
+    model_runtime: Ollama locally, Hugging Face Inference Endpoint, or Gemini Developer API
     database: SQLite
     network_mode: Local development uses a Vite proxy; production serves the frontend and API from one FastAPI origin.
 
@@ -157,7 +157,7 @@ structure:
                 purpose: Mark the services package.
               - path: ollama_service.py
                 type: file
-                purpose: Send chat and embedding requests to Ollama or stream chat from Hugging Face vLLM.
+                purpose: Send chat and embedding requests to Ollama, Hugging Face vLLM, or stream Gemini API responses.
               - path: chat_service.py
                 type: file
                 purpose: Build chat history, call the model, and persist replies.

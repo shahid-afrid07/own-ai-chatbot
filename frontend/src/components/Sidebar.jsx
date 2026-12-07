@@ -38,8 +38,8 @@ export default function Sidebar({ chats, activeId, onNewChat, onOpenChat, onDele
       </nav>
 
       <div className="sidebar-bottom">
-        <div className="privacy-card"><span className="privacy-icon">⌑</span><div><strong>Password protected</strong><span>{provider === "huggingface" ? "Model runs in the cloud" : "Processed by your local model"}</span></div></div>
-        <div className="sidebar-foot"><span className="foot-dot" /> {provider === "huggingface" ? "HOSTED WORKSPACE" : "LOCAL WORKSPACE"} <span className="foot-version">v0.1</span></div>
+        <div className="privacy-card"><span className="privacy-icon">⌑</span><div><strong>{provider === "ollama" ? "Private by design" : "Password protected"}</strong><span>{provider === "ollama" ? "Processed by your local model" : "Model runs in the cloud"}</span></div></div>
+        <div className="sidebar-foot"><span className="foot-dot" /> {provider === "ollama" ? "LOCAL WORKSPACE" : "HOSTED WORKSPACE"} <span className="foot-version">v0.1</span></div>
       </div>
     </aside>
   );

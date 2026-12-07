@@ -20,6 +20,8 @@ class Settings:
     hf_endpoint_url: str = os.getenv("HF_ENDPOINT_URL", "").rstrip("/")
     hf_model_id: str = os.getenv("HF_MODEL_ID", "Qwen/Qwen2.5-3B-Instruct").strip()
     hf_token: str = os.getenv("HF_TOKEN", "").strip()
+    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "").strip()
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite").strip()
     app_password: str = os.getenv("APP_PASSWORD", "")
     session_secret: str = os.getenv("SESSION_SECRET", "")
     secure_cookies: bool = os.getenv("SECURE_COOKIES", "false").lower() in {"1", "true", "yes"}

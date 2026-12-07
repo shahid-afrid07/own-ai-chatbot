@@ -126,7 +126,85 @@ class HuggingFaceEndpointService:
 hosted_model = HuggingFaceEndpointService()
 
 
+class GeminiService:
+    """Google Gemini Developer API client using its free-tier REST streaming endpoint."""
+
+    base_url = "https://generativelanguage.googleapis.com/v1beta"
+
+    def __init__(self) -> None:
+        self.timeout = httpx.Timeout(connect=8, read=180, write=20, pool=5)
+
+    def _headers(self) -> dict[str, str]:
+        if not settings.gemini_api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="The hosted model is not configured. Add GEMINI_API_KEY to the backend environment.",
+            )
+        return {"x-goog-api-key": settings.gemini_api_key, "Content-Type": "application/json"}
+
+    async def list_models(self) -> list[str]:
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.get(f"{self.base_url}/models", headers=self._headers())
+                response.raise_for_status()
+            models = response.json().get("models", [])
+            supported = [
+                item.get("name", "").removeprefix("models/")
+                for item in models
+                if "streamGenerateContent" in item.get("supportedGenerationMethods", [])
+            ]
+            return supported or [settings.gemini_model]
+        except HTTPException:
+            raise
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(status_code=503, detail="Can't reach the Gemini API. Check its API key and free-tier access.") from exc
+
+    async def require_model(self, model: str) -> None:
+        if model != settings.gemini_model and model not in await self.list_models():
+            raise HTTPException(status_code=400, detail=f"Model '{model}' is not available on this API key.")
+
+    async def embed(self, inputs: Sequence[str]) -> list[list[float]]:
+        return []
+
+    async def stream_chat(self, model: str, messages: list[dict[str, str]]) -> AsyncIterator[str]:
+        system_text = "\n\n".join(message["content"] for message in messages if message["role"] == "system")
+        contents = [
+            {
+                "role": "model" if message["role"] == "assistant" else "user",
+                "parts": [{"text": message["content"]}],
+            }
+            for message in messages
+            if message["role"] in {"user", "assistant"}
+        ]
+        url = f"{self.base_url}/models/{model}:streamGenerateContent?alt=sse"
+        payload: dict[str, object] = {"contents": contents}
+        if system_text:
+            payload["systemInstruction"] = {"parts": [{"text": system_text}]}
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                async with client.stream("POST", url, headers=self._headers(), json=payload) as response:
+                    response.raise_for_status()
+                    async for line in response.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        item = json.loads(line[5:].strip())
+                        for candidate in item.get("candidates", []):
+                            for part in candidate.get("content", {}).get("parts", []):
+                                token = part.get("text", "")
+                                if token:
+                                    yield token
+        except HTTPException:
+            raise
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="Gemini couldn't finish the reply. Check model access and free-tier limits.") from exc
+
+
+gemini_model = GeminiService()
+
+
 def get_model_service():
+    if settings.model_provider == "gemini":
+        return gemini_model
     if settings.model_provider == "huggingface":
         return hosted_model
     return ollama
