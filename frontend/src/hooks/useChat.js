@@ -106,6 +106,7 @@ export default function useChat() {
         },
       );
     } catch (cause) {
+      setMessages((current) => current.filter((message) => !(message.id === assistantId && !message.content)));
       if (cause.name !== "AbortError") setError(cause.message || "The reply couldn't be generated.");
     } finally {
       abortRef.current = null;

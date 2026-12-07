@@ -1,3 +1,4 @@
+import asyncio
 import json
 from collections.abc import AsyncIterator, Sequence
 
@@ -132,7 +133,7 @@ class GeminiService:
     base_url = "https://generativelanguage.googleapis.com/v1beta"
 
     def __init__(self) -> None:
-        self.timeout = httpx.Timeout(connect=8, read=180, write=20, pool=5)
+        self.timeout = httpx.Timeout(connect=8, read=30, write=20, pool=5)
 
     def _headers(self) -> dict[str, str]:
         if not settings.gemini_api_key:
@@ -177,35 +178,56 @@ class GeminiService:
             if message["role"] in {"user", "assistant"}
         ]
         url = f"{self.base_url}/models/{model}:streamGenerateContent?alt=sse"
-        payload: dict[str, object] = {"contents": contents}
+        payload: dict[str, object] = {
+            "contents": contents,
+            "generationConfig": {
+                "maxOutputTokens": 1024,
+                "thinkingConfig": {"thinkingLevel": "MINIMAL"},
+            },
+        }
         if system_text:
             payload["systemInstruction"] = {"parts": [{"text": system_text}]}
-        try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                async with client.stream("POST", url, headers=self._headers(), json=payload) as response:
-                    response.raise_for_status()
-                    async for line in response.aiter_lines():
-                        if not line.startswith("data:"):
-                            continue
-                        item = json.loads(line[5:].strip())
-                        for candidate in item.get("candidates", []):
-                            for part in candidate.get("content", {}).get("parts", []):
-                                token = part.get("text", "")
-                                if token:
-                                    yield token
-        except HTTPException:
-            raise
-        except httpx.HTTPStatusError as exc:
-            status = exc.response.status_code
-            if status == 429:
-                detail = "Gemini's free-tier limit was reached. Check Google AI Studio usage or try again after the quota resets."
-                raise HTTPException(status_code=429, detail=detail) from exc
-            if status in {401, 403}:
-                detail = "Gemini rejected the API request. Check the API key, model access, and Generative Language API settings."
-                raise HTTPException(status_code=502, detail=detail) from exc
-            raise HTTPException(status_code=502, detail=f"Gemini returned HTTP {status}. Check Google AI Studio usage and try again.") from exc
-        except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail="Gemini couldn't finish the reply. Check model access and free-tier limits.") from exc
+        for attempt in range(2):
+            try:
+                async with httpx.AsyncClient(timeout=self.timeout) as client:
+                    async with client.stream("POST", url, headers=self._headers(), json=payload) as response:
+                        response.raise_for_status()
+                        async for line in response.aiter_lines():
+                            if not line.startswith("data:"):
+                                continue
+                            item = json.loads(line[5:].strip())
+                            for candidate in item.get("candidates", []):
+                                for part in candidate.get("content", {}).get("parts", []):
+                                    token = part.get("text", "")
+                                    if token:
+                                        yield token
+                return
+            except HTTPException:
+                raise
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                if status == 503 and attempt == 0:
+                    await asyncio.sleep(0.8)
+                    continue
+                if status == 429:
+                    detail = "Gemini's free-tier limit was reached. Check Google AI Studio usage or try again after the quota resets."
+                    raise HTTPException(status_code=429, detail=detail) from exc
+                if status in {401, 403}:
+                    detail = "Gemini rejected the API request. Check the API key, model access, and Generative Language API settings."
+                    raise HTTPException(status_code=502, detail=detail) from exc
+                if status == 503:
+                    raise HTTPException(
+                        status_code=503,
+                        detail="Gemini is temporarily busy. Please try again in a few seconds.",
+                    ) from exc
+                raise HTTPException(status_code=502, detail=f"Gemini returned HTTP {status}. Check Google AI Studio usage and try again.") from exc
+            except httpx.ReadTimeout as exc:
+                raise HTTPException(
+                    status_code=504,
+                    detail="Gemini took too long to start replying. Please try again.",
+                ) from exc
+            except (httpx.HTTPError, ValueError) as exc:
+                raise HTTPException(status_code=502, detail="Gemini couldn't finish the reply. Check model access and free-tier limits.") from exc
 
 
 gemini_model = GeminiService()
