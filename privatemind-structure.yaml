@@ -1,0 +1,222 @@
+project:
+  name: PrivateMind
+  description: Local-first AI chat app with conversation history and document Q&A.
+  architecture:
+    frontend: React with Vite
+    backend: FastAPI with Python
+    model_runtime: Ollama running on the user's computer
+    database: SQLite
+    network_mode: Local development uses a Vite proxy to the FastAPI server.
+
+structure:
+  - path: README.md
+    type: file
+    purpose: Setup, run, and demo instructions.
+  - path: .gitignore
+    type: file
+    purpose: Ignore dependencies, environment files, local database, and uploaded documents.
+  - path: .env.example
+    type: file
+    purpose: Document optional local configuration without storing secrets.
+  - path: frontend/
+    type: directory
+    purpose: React user interface and browser-side API client.
+    children:
+      - path: package.json
+        type: file
+        purpose: Frontend dependencies and development scripts.
+      - path: vite.config.js
+        type: file
+        purpose: Vite configuration and /api proxy to FastAPI.
+      - path: index.html
+        type: file
+        purpose: Browser document and React mount point.
+      - path: src/
+        type: directory
+        children:
+          - path: main.jsx
+            type: file
+            purpose: Mount the React application.
+          - path: App.jsx
+            type: file
+            purpose: Compose the main application layout and page state.
+          - path: api/client.js
+            type: file
+            purpose: Centralize calls to backend endpoints and stream handling.
+          - path: components/
+            type: directory
+            children:
+              - path: Sidebar.jsx
+                type: file
+                purpose: Conversation list and new-chat controls.
+              - path: ChatView.jsx
+                type: file
+                purpose: Active conversation layout.
+              - path: MessageList.jsx
+                type: file
+                purpose: Render conversation messages.
+              - path: MessageBubble.jsx
+                type: file
+                purpose: Render a user or assistant message.
+              - path: MessageComposer.jsx
+                type: file
+                purpose: Message input, send, and stop controls.
+              - path: ModelSelector.jsx
+                type: file
+                purpose: Select an installed Ollama model.
+              - path: ConnectionStatus.jsx
+                type: file
+                purpose: Show backend and Ollama connection status.
+              - path: DocumentPanel.jsx
+                type: file
+                purpose: Upload and list reference documents.
+              - path: SourceCitation.jsx
+                type: file
+                purpose: Display document sources used in an answer.
+          - path: hooks/
+            type: directory
+            children:
+              - path: useChat.js
+                type: file
+                purpose: Manage active chat, messages, streaming, and errors.
+              - path: useModels.js
+                type: file
+                purpose: Load available local models.
+          - path: styles/index.css
+            type: file
+            purpose: Global layout, colors, and responsive styling.
+          - path: utils/formatDate.js
+            type: file
+            purpose: Format dates shown in chat history.
+  - path: backend/
+    type: directory
+    purpose: API, local model calls, persistence, and document processing.
+    children:
+      - path: requirements.txt
+        type: file
+        purpose: Python dependencies for the backend.
+      - path: app/
+        type: directory
+        children:
+          - path: __init__.py
+            type: file
+            purpose: Mark the application package.
+          - path: main.py
+            type: file
+            purpose: Create the FastAPI application and register routers.
+          - path: config.py
+            type: file
+            purpose: Read model, database, and file-storage settings.
+          - path: database.py
+            type: file
+            purpose: Create SQLite connections and initialize tables.
+          - path: schemas/
+            type: directory
+            children:
+              - path: __init__.py
+                type: file
+                purpose: Mark the schemas package.
+              - path: chat.py
+                type: file
+                purpose: Validate chat and message request/response data.
+              - path: document.py
+                type: file
+                purpose: Validate document upload and metadata data.
+          - path: routers/
+            type: directory
+            children:
+              - path: __init__.py
+                type: file
+                purpose: Mark the routers package.
+              - path: health.py
+                type: file
+                purpose: Backend health endpoint.
+              - path: models.py
+                type: file
+                purpose: List local Ollama models and report connection errors.
+              - path: chats.py
+                type: file
+                purpose: Create, list, load, delete, and message conversations.
+              - path: documents.py
+                type: file
+                purpose: Upload, list, and delete reference documents.
+          - path: services/
+            type: directory
+            children:
+              - path: __init__.py
+                type: file
+                purpose: Mark the services package.
+              - path: ollama_service.py
+                type: file
+                purpose: Send chat and embedding requests to Ollama.
+              - path: chat_service.py
+                type: file
+                purpose: Build chat history, call the model, and persist replies.
+              - path: document_service.py
+                type: file
+                purpose: Store document metadata and extracted text chunks.
+              - path: retrieval_service.py
+                type: file
+                purpose: Find relevant document chunks for a question.
+          - path: utils/
+            type: directory
+            children:
+              - path: __init__.py
+                type: file
+                purpose: Mark the utilities package.
+              - path: chunking.py
+                type: file
+                purpose: Split extracted text into searchable chunks.
+              - path: text_extraction.py
+                type: file
+                purpose: Extract text from supported file types.
+  - path: data/
+    type: directory
+    purpose: Runtime storage for the SQLite database and uploaded files; contents are not committed.
+
+api:
+  - method: GET
+    path: /api/health
+    purpose: Check whether the backend is running.
+  - method: GET
+    path: /api/models
+    purpose: List installed Ollama models and the default model.
+  - method: GET
+    path: /api/chats
+    purpose: List saved conversations.
+  - method: POST
+    path: /api/chats
+    purpose: Create a conversation.
+  - method: GET
+    path: /api/chats/{chat_id}
+    purpose: Load messages for a conversation.
+  - method: DELETE
+    path: /api/chats/{chat_id}
+    purpose: Delete a conversation and its messages.
+  - method: POST
+    path: /api/chats/{chat_id}/messages
+    purpose: Save a user message and stream the assistant response.
+  - method: GET
+    path: /api/documents
+    purpose: List uploaded documents.
+  - method: POST
+    path: /api/documents
+    purpose: Upload a document, extract text, and store chunks.
+  - method: DELETE
+    path: /api/documents/{document_id}
+    purpose: Delete a document and its chunks.
+
+database_tables:
+  - name: chats
+    fields: [id, title, created_at]
+  - name: messages
+    fields: [id, chat_id, role, content, created_at]
+  - name: documents
+    fields: [id, filename, file_type, created_at]
+  - name: document_chunks
+    fields: [id, document_id, chunk_index, text, page_or_section, embedding]
+
+runtime_data:
+  database: data/privatemind.db
+  uploads: data/uploads/
+  git_policy: Do not commit database files or uploaded user documents.
