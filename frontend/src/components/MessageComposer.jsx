@@ -28,7 +28,7 @@ export default function MessageComposer({ value, onChange, onSend, onStop, sendi
               submit();
             }
           }}
-          placeholder={modelAvailable ? "Message Rune AI" : "Connect your local model to start chatting"}
+          placeholder={modelAvailable ? "Message Rune AI" : "Connect a model to start chatting"}
           rows={1}
           disabled={!modelAvailable}
           aria-label="Message Rune AI"
