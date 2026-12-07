@@ -52,7 +52,7 @@ To keep inference off the local Mac without provisioning a paid GPU endpoint, us
 
 ```text
 MODEL_PROVIDER=gemini
-GEMINI_MODEL=gemini-3.1-flash-lite
+GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_API_KEY=<Google AI Studio API key>
 APP_PASSWORD=<strong workspace password>
 SESSION_SECRET=<random signing secret>
